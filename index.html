@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="shortcut icon" href="icone.png" type="image/x-icon" />
+    <title>NutriChat - Assistente de Nutrição</title>
+    <link rel="stylesheet" href="style.css" /> 
+</head>
+
+<body>
+    <div class="chatgpt-bg">
+        <div class="chatgpt-container">
+            <header class="chatgpt-header">
+                <img src="https://cdn-icons-png.flaticon.com/512/1048/1048953.png" alt="Ícone alimentação" class="chatgpt-icon" />
+                <h1>NutriChat</h1>
+            </header>
+
+            <main class="chatgpt-main">
+                <div class="chatgpt-messages" id="chatgpt-messages">
+                    </div>
+
+                <form class="chatgpt-input-area" id="chatgpt-form">
+                    <textarea id="document-text" placeholder="Digite sua dúvida ou responda aqui..." rows="2"></textarea>
+                    <button id="summarize-btn" type="submit">
+                        <span class="material-symbols-outlined">enviar</span>
+                    </button>
+                </form>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // --- LISTA DE VARIAÇÕES PARA CONFIRMAÇÃO DO BOT (REDUZIDA) ---
+        const frasesConfirmacao = [
+            "Anotado. Próxima pergunta...",
+            "Perfeito! Já registrei essa. ✅",
+            "Entendido. Vamos em frente.",
+        ];
+
+        // --- VARIÁVEIS DE ESTADO E PERGUNTAS (LIMPAS) ---
+        const perguntasIniciais = [
+            // Saudações e Início (CORRIGIDO: Abertura da string com aspas simples/duplas)
+            "Olá! Sou o NutriChat 🍎, seu assistente virtual de nutrição. Vamos fazer um breve questionário para coletar seus objetivos, hábitos e restrições. Assim, você terá todas as informações prontas para montar seu plano alimentar personalizado. Vamos começar!",
+            
+            // Etapa 1: Perfil
+            "Qual é o seu objetivo principal? (Ex: emagrecer, ganhar massa, manter o peso)",
+            "Qual a sua idade, altura (em cm) e peso atual (em kg)?",
+            "Em quanto tempo você gostaria de alcançar seu objetivo?",
+
+            // Etapa 2: Saúde
+            "Você tem alguma condição de saúde ou faz uso de algum medicamento regularmente? (Ex: diabetes, hipertensão)",
+            "Possui alguma alergia ou intolerância alimentar? (Ex: lactose, glúten)",
+            "Qual o seu nível de atividade física? (Ex: Sedentário, leve, moderado, intenso)",
+
+            // Etapa 3: Hábitos
+            "Quantas refeições você costuma fazer por dia?",
+            "Você costuma comer fora ou preparar suas próprias refeições na maioria das vezes?",
+            "Você costuma consumir muitos alimentos industrializados ou ultraprocessados?",
+            
+            // Etapa 4: Preferências
+            "Tem algum alimento que você não gosta de jeito nenhum?",
+            "Qual sua fruta favorita e qual sua principal preferência: doces ou salgados?",
+            "Você tem alguma rotina alimentar específica (Ex: jejum intermitente, dieta low carb, vegetariana)?",
+
+            // Etapa 5: Finalização
+            "Em média, quantos copos de água (200ml) você bebe por dia?",
+            "Como está sua qualidade de sono? (Ex: dorme bem, insônia, acorda cansado)",
+
+            // Mensagem Final
+            "Excelente! Com todos esses dados, vou preparar uma sugestão de plano alimentar totalmente personalizada para você. Obrigado pela colaboração!" 
+        ];
+
+        let indicePerguntaAtual = 0;
+        let aguardandoResposta = true;
+
+
+        // --- ELEMENTOS DO DOM ---
+        const messagesContainer = document.getElementById("chatgpt-messages");
+        const form = document.getElementById("chatgpt-form");
+        const input = document.getElementById("document-text");
+        const submitButton = document.getElementById("summarize-btn");
+
+
+        // --- FUNÇÕES DE CHAT ---
+
+        // Mostra mensagens do bot no chat
+        function mostrarMensagemBot(texto, desabilitarInput = false) {
+            const div = document.createElement("div");
+            // Nota: Classes mudadas para .mensagem.bot para usar o novo CSS
+            div.classList.add("mensagem", "bot"); 
+            div.innerText = texto; 
+            messagesContainer.appendChild(div);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            // Habilita/Desabilita o input dependendo se há mais perguntas
+            input.disabled = desabilitarInput;
+            submitButton.disabled = desabilitarInput;
+            if (desabilitarInput) {
+                input.placeholder = "Fim da coleta de dados. Atualize a página para recomeçar.";
+            } else {
+                input.placeholder = "Digite sua dúvida ou responda aqui...";
+            }
+        }
+
+        // Mostra mensagens do usuário
+        function mostrarMensagemUsuario(texto) {
+            const div = document.createElement("div");
+            // Nota: Classes mudadas para .mensagem.usuario para usar o novo CSS
+            div.classList.add("mensagem", "usuario"); 
+            div.innerText = texto;
+            messagesContainer.appendChild(div);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Função principal para enviar a próxima pergunta
+        function proximaPergunta() {
+            if (indicePerguntaAtual < perguntasIniciais.length) {
+                const pergunta = perguntasIniciais[indicePerguntaAtual];
+                
+                // Se for a última mensagem, apenas exibe e desabilita o input
+                const desabilitar = (indicePerguntaAtual === perguntasIniciais.length - 1);
+                
+                setTimeout(() => {
+                    mostrarMensagemBot(pergunta, desabilitar); 
+                    if (!desabilitar) {
+                        aguardandoResposta = true;
+                    }
+                    indicePerguntaAtual++;
+                }, 1000); // 1 segundo de espera para simular o "pensamento" do bot
+            }
+        }
+
+
+        // --- EVENT HANDLERS ---
+
+        // Enviar mensagem com Enter
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault(); // Impede quebra de linha
+                form.dispatchEvent(new Event("submit"));
+            }
+        });
+
+        // Lógica de envio do formulário
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const texto = input.value.trim();
+            if (texto === "" || !aguardandoResposta) return;
+
+            // 1. Exibe a resposta do usuário
+            mostrarMensagemUsuario(texto);
+            input.value = "";
+            aguardandoResposta = false;
+
+            // 2. Resposta de confirmação (Variável)
+            // Apenas envia a confirmação se NÃO for a última pergunta
+            if (indicePerguntaAtual < perguntasIniciais.length - 1) {
+                setTimeout(() => {
+                    // Escolhe uma frase aleatoriamente da lista
+                    const indiceAleatorio = Math.floor(Math.random() * frasesConfirmacao.length);
+                    const fraseSelecionada = frasesConfirmacao[indiceAleatorio];
+                    
+                    mostrarMensagemBot(fraseSelecionada);
+                    
+                    // 3. Envia a próxima pergunta após a confirmação
+                    proximaPergunta();
+                }, 600); 
+            } else {
+                // Se for a última pergunta respondida, apenas avança para a mensagem final
+                proximaPergunta();
+            }
+        });
+
+        // Exibir a primeira pergunta ao carregar
+        window.addEventListener("DOMContentLoaded", () => {
+            proximaPergunta();
+        });
+    </script>
+
+    <style>
+        /* PALETA MODERNA E ELEGANTE:
+           - Primária: Vinho/Cereja (#800032) - Marca e Ação
+           - Destaque: Azul Acinzentado Claro (#EBF4F5) - Bot Message
+           - Fundo: Branco Puro (#FFFFFF) - Limpeza e Profissionalismo
+        */
+
+        :root {
+            --cor-primaria: #800032; 
+            --cor-secundaria: #971c4b; 
+            --cor-fundo-app: #FFFFFF; 
+            --cor-fundo-page: #e5e5e5; 
+            --cor-texto-escuro: #262626; 
+            --cor-texto-claro: #ffffff;
+            --sombra-leve: rgba(120, 0, 60, 0.08);
+
+            /* Cores de Destaque */
+            --cor-chat-bot: #EBF4F5; 
+            --cor-chat-usuario: #D6E4FF; 
+            --cor-borda-input: #CCCCCC;
+        }
+
+
+        body, .chatgpt-bg {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: var(--cor-fundo-page);
+            margin: 0;
+            padding: 0;
+            
+            /* GARANTE A TELA CHEIA */
+            width: 100%;
+            height: 100vh;
+            min-height: 100vh;
+            display: block; 
+        }
+
+
+        .chatgpt-container {
+            /* OCUPAÇÃO TOTAL DA TELA */
+            width: 100%; 
+            height: 100vh;
+            max-width: none; 
+            
+            margin: 0; 
+            border-radius: 0; 
+            box-shadow: none; 
+
+            display: flex;
+            flex-direction: column;
+            background: var(--cor-fundo-app);
+            overflow: hidden;
+        }
+
+        .chatgpt-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 32px 0 16px 0;
+            justify-content: center;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .chatgpt-icon {
+            width: 48px;
+            height: 48px;
+        }
+
+
+        .chatgpt-header h1 {
+            color: var(--cor-primaria);
+            font-size: 2em;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .chatgpt-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .chatgpt-messages {
+            flex: 1;
+            overflow-y: auto;
+            /* Padding lateral para dar respiro */
+            padding: 24px; 
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+
+        /* Usando as classes .mensagem, .bot e .usuario para compatibilidade com o JS */
+        .mensagem { 
+            border-radius: 12px;
+            padding: 14px 18px;
+            max-width: 50%; /* Mensagens menores para telas grandes */
+            font-size: 16px;
+            line-height: 1.5;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .mensagem.bot {
+            background: var(--cor-chat-bot); /* Azul Acinzentado Interessante */
+            color: var(--cor-texto-escuro);
+            align-self: flex-start;
+        }
+
+        .mensagem.usuario { 
+            background: var(--cor-chat-usuario); /* Azul mais vivo para o usuário */
+            color: var(--cor-texto-escuro);
+            align-self: flex-end;
+            /* Adiciona uma borda na cor principal para foco */
+            border: 1px solid #B0B0B0; /* Borda cinza suave para melhor contraste */
+        }
+
+
+        .chatgpt-input-area {
+            display: flex;
+            gap: 12px;
+            background: var(--cor-fundo-app); /* Fundo branco limpo */
+            /* Padding lateral consistente */
+            padding: 16px 24px; 
+            position: sticky;
+            bottom: 0;
+            border-top: 1px solid var(--cor-borda-input); /* Borda cinza sutil */
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.02);
+        }
+
+
+        .chatgpt-input-area textarea {
+            flex: 1;
+            border-radius: 8px;
+            border: 1px solid var(--cor-borda-input);
+            padding: 12px;
+            font-size: 16px;
+            background: var(--cor-fundo-app);
+            color: var(--cor-texto-escuro);
+            resize: none;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .chatgpt-input-area textarea:focus {
+            border-color: var(--cor-primaria);
+            outline: none;
+        }
+
+
+        .chatgpt-input-area button {
+            background: var(--cor-primaria);
+            color: var(--cor-texto-claro);
+            border: none;
+            border-radius: 8px;
+            padding: 0 18px;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .chatgpt-input-area button:hover:not(:disabled) {
+            background: var(--cor-secundaria);
+        }
+        .chatgpt-input-area button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+
+        /* Ícones Google Material */
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 1.3em;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            direction: ltr;
+            font-feature-settings: 'liga';
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+</body>
+</html>

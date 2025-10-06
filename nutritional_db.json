@@ -1,0 +1,50 @@
+[
+  {
+    "food": "Arroz integral",
+    "calories": 124,
+    "protein": 2.6,
+    "carbs": 25.8,
+    "fat": 1.0,
+    "portion": "100g"
+  },
+  {
+    "food": "Frango grelhado",
+    "calories": 165,
+    "protein": 31.0,
+    "carbs": 0.0,
+    "fat": 3.6,
+    "portion": "100g"
+  },
+  {
+    "food": "Ovo cozido",
+    "calories": 68,
+    "protein": 6.3,
+    "carbs": 0.6,
+    "fat": 4.8,
+    "portion": "1 unidade"
+  },
+  {
+    "food": "Banana",
+    "calories": 89,
+    "protein": 1.1,
+    "carbs": 22.8,
+    "fat": 0.3,
+    "portion": "1 unidade média"
+  },
+  {
+    "food": "Batata doce",
+    "calories": 86,
+    "protein": 1.6,
+    "carbs": 20.1,
+    "fat": 0.1,
+    "portion": "100g"
+  },
+  {
+    "food": "Iogurte natural",
+    "calories": 61,
+    "protein": 3.5,
+    "carbs": 4.7,
+    "fat": 3.3,
+    "portion": "100g"
+  }
+]
